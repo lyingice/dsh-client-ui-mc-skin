@@ -608,7 +608,14 @@ window.__ModuleLoader__.load({
     function buildCss() {
       var textHex = TEXT_PRIMARY
       return [
-        '*:not(svg){border-radius:0 !important;}',
+        // 直角只留给**控件**，不再全局清零。
+        //
+        // 上一版是 `*:not(svg){border-radius:0 !important}`，把宿主的圆角
+        // 全铲平了。DSH 的卡片 / 弹窗 / 徽标本来带圆角，全清零之后整个界面
+        // 比原生硬得多。改成只方掉按钮 / 输入框 / 代码这类"控件"，容器保留
+        // 宿主自己的形状 —— 这样既留住 Ore UI 的硬控件手感，又不至于和原 UI
+        // 面目全非。
+        'button,input,textarea,select,code,pre,kbd,samp{border-radius:0 !important;}',
         'img,canvas{image-rendering:pixelated;}',
         'body,button,input,textarea,select{font-family:"Courier New",ui-monospace,SFMono-Regular,Menlo,monospace !important;}',
 
@@ -643,24 +650,29 @@ window.__ModuleLoader__.load({
           + '--dsw-alias-state-error-primary:' + ORE_RED + ' !important;}',
 
         // ── 面：卡片 / 气泡 / 列表行 ────────────────────────────────
-        // 照搬 Clastar 的 .card：
-        //   background:#3c3c3c; border:2px solid #151515;
-        //   box-shadow:inset 0 1px 0 #ffffff10
-        '[class*="_bubble"]{background-color:' + ORE_SURFACE + ' !important;background-image:none !important;'
-          + 'border:2px solid ' + ORE_BORD3 + ' !important;box-shadow:inset 0 1px 0 #ffffff10 !important;}',
+        //
+        // ⚠ 这里**只上底色，不加边框**。
+        //
+        // 上一版照搬 Clastar 的 .card，给它们加了
+        //   border:2px solid #151515 + inset 0 1px 0 #ffffff10
+        // 结果内容区变成"到处是框"：设置里的预设卡片、插件市场每条插件、
+        // 工具卡片…… 宿主自己还有内层盒子，两层边框套在一起，比原生 UI 吵
+        // 得多（用户贴图就是这么反馈的）。
+        //
+        // 症结是 Clastar 的 .card 是**独立网格项**、周围只有纯画布，所以吃
+        // 2px 边框好看；而 DSH 的 _card / _row 大量是嵌套容器，同一条规则
+        // 套上去就成了噪音。所以边框只留给真正可点的控件（按钮 / 标签 /
+        // 输入框 / 侧边栏导航行），内容容器一律只换底色，形状交给宿主。
+        '[class*="_bubble"]{background-color:' + ORE_SURFACE + ' !important;background-image:none !important;}',
         '[class*="_row"],[class*="_millerRow"],[class*="_rowSeat"]{background-color:' + ORE_SURFACE + ' !important;'
-          + 'background-image:none !important;border:2px solid ' + ORE_BORD3 + ' !important;'
-          + 'box-shadow:inset 0 1px 0 #ffffff10 !important;}',
+          + 'background-image:none !important;}',
         // 卡片内部的 row 必须还原成透明：消息卡片的工具行就是 _row，
-        // 给它上色+加框会在卡片底部多出一条带框的条。
-        '[data-composer-card] [class*="_row"]{background-color:transparent !important;border:0 !important;'
-          + 'box-shadow:none !important;}',
-        '[class*="_card"]{background-color:' + ORE_SURFACE + ' !important;border:2px solid ' + ORE_BORD3 + ' !important;'
-          + 'box-shadow:inset 0 1px 0 #ffffff10 !important;}',
-        // 选中卡片：照搬 .card.sel —— 边变绿 + 外圈半透明绿发光
+        // 给它上色会在卡片底部多出一条色带。
+        '[data-composer-card] [class*="_row"]{background-color:transparent !important;}',
+        '[class*="_card"]{background-color:' + ORE_SURFACE + ' !important;}',
+        // 选中卡片：不再用外圈绿发光（整块泛绿太抢眼），改成左侧一条绿 + 轻微提亮
         '[class*="_cardActive"]{background-color:' + ORE_SURFACE_HI + ' !important;'
-          + 'border-color:' + ORE_ACCENT + ' !important;'
-          + 'box-shadow:inset 0 1px 0 #ffffff10,0 0 0 2px ' + ORE_ACCENT_A + ' !important;}',
+          + 'box-shadow:inset 3px 0 0 ' + ORE_ACCENT + ' !important;}',
         // ── 侧边栏的列表行：照搬 Clastar 的 .nav ────────────────────
         //
         // 这些行是 CSS Module 的 .projectRow / .sessionRow / .searchResultRow /
